@@ -1,7 +1,10 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app, g
 from werkzeug.security import generate_password_hash
 from extensions import db
-from builds_api.models import User
+from builds_api.models import User, Build
+import jwt
+from datetime import datetime, timezone, timedelta
+from builds_api.auth import require_auth
 
 main_bp = Blueprint("main", __name__)
 
@@ -14,6 +17,38 @@ def error_response(status_code, code, message, field=None):
 @main_bp.get("/")
 def index():
     return "OK"
+
+@main_bp.get("/me")
+@require_auth
+def me():
+    return jsonify({"user_id": g.current_user_id}), 200
+
+@main_bp.post("/builds")
+@require_auth
+def create_build():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response(400, "VALIDATION_ERROR", "Request body must be valid JSON")
+
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return error_response(400, "VALIDATION_ERROR", "Name is required", field="name")
+
+    name = name.strip()
+    if len(name) > 120:
+        return error_response(400, "VALIDATION_ERROR", "Build name must be 120 characters or fewer", field="name")
+
+    build = Build(user_id=g.current_user_id, name=name)
+    db.session.add(build)
+    db.session.commit()
+
+    return jsonify(build.to_dict()), 201
+
+@main_bp.get("/builds")
+@require_auth
+def list_builds():
+    builds = Build.query.filter_by(user_id=g.current_user_id).all()
+    return jsonify([b.to_dict() for b in builds]), 200
 
 @main_bp.get("/health")
 def health():
@@ -70,4 +105,16 @@ def login():
     if not user or not user.check_password(password):
         return error_response(401, "INVALID_CREDENTIALS", "Invalid email or password")
 
-    return jsonify({"id": user.id, "email": user.email}), 200
+    lifetime_minutes = current_app.config["JWT_ACCESS_TOKEN_LIFETIME_MINUTES"]
+    payload = {
+        "sub": str(user.id),
+        "role": "user",
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=lifetime_minutes),
+    }
+    token = jwt.encode(
+        payload,
+        current_app.config["JWT_SECRET_KEY"],
+        algorithm="HS256",
+    )
+
+    return jsonify({"access_token": token}), 200

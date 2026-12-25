@@ -6,6 +6,7 @@ load_dotenv()
 class Config:
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET")
     SQLALCHEMY_TRACK_MODIFICATIONS =False
+    JWT_ACCESS_TOKEN_LIFETIME_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_LIFETIME_MINUTES", 60))
 
 class DevelopmentConfig(Config):
     DEBUG = True
