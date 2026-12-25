@@ -27,5 +27,6 @@ def create_app(config_name="development"):
 
     from builds_api.routes import main_bp
     app.register_blueprint(main_bp)
+    from builds_api import models
 
     return app
