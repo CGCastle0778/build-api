@@ -1,6 +1,7 @@
 from functools import wraps
 import jwt
 from flask import current_app, g, jsonify, request
+from builds_api.models import User
 
 def require_auth(fn):
     @wraps(fn)
@@ -39,8 +40,31 @@ def require_auth(fn):
                     "code": "UNAUTHORIZED",
                     "message": "Invalid token",
                 }
-            }), 401
+            }), 401        
         
         return fn(*args, **kwargs)
     
+    return wrapper
+
+def require_admin(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = User.query.get(g.current_user_id)
+        if not user:
+            return jsonify({
+                "error:" {
+                    "code": "NOT_FOUND",
+                    "message": "User not found",
+                }
+            }), 404
+
+        if user.role != "admin":
+            return jsonify({
+                "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Admin access required",
+                }
+            }), 403
+        return fn(*args, **kwargs)
+
     return wrapper

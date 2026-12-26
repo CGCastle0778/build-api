@@ -4,7 +4,7 @@ from extensions import db
 from builds_api.models import User, Build
 import jwt
 from datetime import datetime, timezone, timedelta
-from builds_api.auth import require_auth
+from builds_api.auth import require_auth, require_admin
 
 main_bp = Blueprint("main", __name__)
 
@@ -170,16 +170,9 @@ def update_me():
 
 @main_bp.get("/admin/panel")
 @require_auth
+@require_admin
 def admin_panel():
-    user = User.query.get(g.current_user_id)
-    if not user:
-        return error_response(404, "NOT_FOUND", "User not found")
-
-    if user.role != "admin":
-        return error_response(403, "FORBIDDEN", "Admin access required")
-
     return jsonify({
         "message": "Welcome to the admin panel",
-        "admin_id": user.id,
-        "role": user.role,
+        "admin_id": g.current_user_id,
     }), 200
