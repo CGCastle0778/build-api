@@ -23,13 +23,21 @@ def require_auth(fn):
                 token,
                 current_app.config["JWT_SECRET_KEY"],
                 algorithms=["HS256"],
+                options={"require": ["exp"], "verify_exp": True},
             )
             g.current_user_id = int(payload["sub"])
+        except jwt.ExpiredSignatureError:
+            return jsonify({
+                "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Token has expired",
+                }
+            }), 401  
         except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
             return jsonify({
                 "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Invalid or expired token",
+                    "message": "Invalid token",
                 }
             }), 401
         
