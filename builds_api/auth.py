@@ -52,7 +52,7 @@ def require_admin(fn):
         user = User.query.get(g.current_user_id)
         if not user:
             return jsonify({
-                "error:" {
+                "error": {
                     "code": "NOT_FOUND",
                     "message": "User not found",
                 }
