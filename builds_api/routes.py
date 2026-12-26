@@ -21,7 +21,15 @@ def index():
 @main_bp.get("/me")
 @require_auth
 def me():
-    return jsonify({"user_id": g.current_user_id}), 200
+    user = User.query.get(g.current_user_id)
+    if not user:
+        return error_response(404, "NOT_FOUND", "User not found")
+    
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat(),
+    }), 200    
 
 @main_bp.post("/builds")
 @require_auth
@@ -108,7 +116,7 @@ def login():
     lifetime_minutes = current_app.config["JWT_ACCESS_TOKEN_LIFETIME_MINUTES"]
     payload = {
         "sub": str(user.id),
-        "role": "user",
+        "role": "user.role",
         "exp": datetime.now(timezone.utc) + timedelta(minutes=lifetime_minutes),
     }
     token = jwt.encode(
@@ -118,3 +126,60 @@ def login():
     )
 
     return jsonify({"access_token": token}), 200
+
+@main_bp.patch("/me")
+@require_auth
+def update_me():
+    user = User.query.get(g.current_user_id)
+    if not user:
+        return error_response(404, "NOT_FOUND", "User not found")
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response(400, "VALIDATION_ERROR", "Request body must be valid JSON")
+
+    allowed_fields = {"email"}
+    extra_fields = set(data.keys()) - allowed_fields
+    if extra_fields:
+        return error_response(400, "VALIDATION_ERROR", "Unknown or forbidden field")
+
+    if "email" in data:
+        email = data.get("email")
+        if not isinstance(email, str) or not email.strip():
+            return error_response(400, "VALIDATION_ERROR", "Email is required",field="email")
+
+        email = email.strip()
+        if len(email) > 255:
+            return error_response(400, "VALIDATION_ERROR", "Email must be 255 characters or fewer", field="email")
+
+        existing_user = User.query.filter(
+            User.email == email,
+            User.id != user.id,
+        ).first()
+        if existing_user:
+            return error_response(409, "EMAIL_TAKEN", "Email is already taken", field="email")
+
+        user.email = email
+        db.session.commit()
+
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat(),
+    }), 200    
+
+@main_bp.get("/admin/panel")
+@require_auth
+def admin_panel():
+    user = User.query.get(g.current_user_id)
+    if not user:
+        return error_response(404, "NOT_FOUND", "User not found")
+
+    if user.role != "admin":
+        return error_response(403, "FORBIDDEN", "Admin access required")
+
+    return jsonify({
+        "message": "Welcome to the admin panel",
+        "admin_id": user.id,
+        "role": user.role,
+    }), 200
