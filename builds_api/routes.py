@@ -109,6 +109,7 @@ def login():
     if not isinstance(email, str) or not email.strip() or not isinstance(password, str):
         return error_response(400, "VALIDATION_ERROR", "Email and password are required")
 
+    # Return a generic 401 on wrong email or password so attackers cannot enumerate valid emails
     user = User.query.filter_by(email=email.strip()).first()
     if not user or not user.check_password(password):
         return error_response(401, "INVALID_CREDENTIALS", "Invalid email or password")
