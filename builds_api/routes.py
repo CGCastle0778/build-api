@@ -117,7 +117,7 @@ def login():
     lifetime_minutes = current_app.config["JWT_ACCESS_TOKEN_LIFETIME_MINUTES"]
     payload = {
         "sub": str(user.id),
-        "role": "user.role",
+        "role": user.role,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=lifetime_minutes),
     }
     token = jwt.encode(
