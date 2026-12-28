@@ -58,6 +58,14 @@ def list_builds():
     builds = Build.query.filter_by(user_id=g.current_user_id).all()
     return jsonify([b.to_dict() for b in builds]), 200
 
+@main_bp.route("/builds/<int:build_id>", methods=["GET"])
+@require_auth
+def get_build(build_id):
+    build = Build.query.get(build_id)
+    if not build:
+        return error_response(404, "NOT_FOUND", "Build not found")
+    return jsonify(build.to_dict()), 200
+
 @main_bp.get("/health")
 def health():
     return jsonify({"status": "ok"}), 200
