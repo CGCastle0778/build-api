@@ -1,6 +1,4 @@
-python3 -c '
-f = chr(96)*3
-content = f"""# builds-api
+# builds-api
 Backend API for creating, organizing, and sharing custom game builds.
 
 ## Setup
