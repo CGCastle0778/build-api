@@ -136,3 +136,20 @@ Then log in again with the same credentials. A `200 OK` response shows the user 
 open("README.md", "w", encoding="utf-8").write(content)
 print("README.md updated cleanly!")
 '
+
+## Production deployment (Render + Neon)
+
+* **Live API URL:** `https://onrender.com`
+* **Health check:** `GET /health` -> `200 OK` (`{"status": "ok"}`)
+
+### Environment variables on Render
+* `APP_ENV=prod`
+* `JWT_SECRET_KEY=<strong-random-secret>`
+* `DATABASE_URL=postgresql://neondb_owner:<password>@<neon-host>/neondb?sslmode=require&channel_binding=require`
+
+### Running production database migrations
+Before serving requests against a fresh Neon database, apply Alembic migrations:
+
+```bash
+APP_ENV=prod FLASK_APP=builds_api:create_app DATABASE_URL="<your-neon-url>" flask db upgrade
+```
