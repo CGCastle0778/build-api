@@ -19,10 +19,6 @@ def create_app(config_name="development"):
     config_class = config_map.get(env, Config)
     app.config.from_object(config_class)
 
-    print("DEBUG JWT_SECRET_KEY:", app.config.get("JWT_SECRET_KEY"))
-    print("DEBUG DB URI:", app.config.get("SQLALCHEMY_DATABASE_URI"))
-
-
     db.init_app(app)
     migrate.init_app(app, db)
 
